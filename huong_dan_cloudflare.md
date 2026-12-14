@@ -10,3 +10,6 @@ Không có dòng chữ trên thì đã kết nối.
 ## TB2:
 You can now push a commit to your Git repository to start your first build
 Hãy push 1 git lên
+
+# Ghi chú:
+- Chú ý khi tạo mới worker sẽ tạo một bản lên github nếu không trùng tên.
