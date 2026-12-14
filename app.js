@@ -10,7 +10,7 @@
   'use strict';
 
   /* Phát hiện các tệp (index.html, style.css, bootstrap-css.js, app.js) không cùng phiên bản. */
-  var APP_BUILD = '2026-12-13.sched4';
+  var APP_BUILD = '2026-12-14.caret1';
   (function checkBuild() {
     try {
       var m = document.querySelector('meta[name="app-build"]');
@@ -40,7 +40,7 @@
   var collapsed = new Set(); // các chủ đề đang thu gọn trong danh sách
 
   // Cấu hình + trạng thái lưu
-  var settings = { autoSave: true, defaultFont: 'sans', defaultSize: 12, dueDays: 3 }; // tự động lưu + phông/cỡ chữ mặc định
+  var settings = { autoSave: true, defaultFont: 'sans', defaultSize: 12, dueDays: 3, caret: true }; // tự động lưu + phông/cỡ chữ mặc định
   var dirty = false;                 // có thay đổi chưa lưu (chỉ dùng khi tắt tự động lưu)
 
   // File lưu trữ mặc định (File System Access API)
@@ -2984,6 +2984,7 @@
     var s = {};
     try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) { s = {}; }
     if (typeof s.autoSave === 'boolean') settings.autoSave = s.autoSave;
+    if (typeof s.caret === 'boolean') settings.caret = s.caret;   // con trỏ nổi bật trong ô soạn thảo
     var dd = parseInt(s.dueDays, 10);
     settings.dueDays = isNaN(dd) ? 3 : Math.min(365, Math.max(0, dd));   // số ngày coi là "sắp đến hạn"
 
@@ -2997,6 +2998,7 @@
     settings.defaultSize = isNaN(n) ? SIZE_DEFAULT : Math.min(SIZE_MAX, Math.max(SIZE_MIN, n));
   }
 
+  var caretApply = null;   // gán ở module con trỏ nổi bật
   function saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* bỏ qua */ }
   }
@@ -3354,6 +3356,7 @@
   function openSettings() {
     el.autoSaveToggle.checked = settings.autoSave;
     el.dueDaysInput.value = settings.dueDays;
+    document.getElementById('caretToggle').checked = settings.caret !== false;
     renderDefaultsUi();
     renderFileUi();
     openWin(el.settingsDialog);
@@ -4392,9 +4395,69 @@
     apply();
   })();
 
+  /* ---------- Con trỏ nổi bật: vạch đứng nhấp nháy luôn thấy được trong ô Mã HTML ----------
+     Trên iPad, khi viết bằng Apple Pencil (Scribble) con trỏ gốc của hệ thống có thể không hiện hoặc rất mờ.
+     Ở đây ta tự vẽ một vạch đứng đặt đúng vị trí con trỏ (đo bằng một khung gương có cùng phông, lề và cách ngắt dòng
+     với ô soạn thảo) và ẩn con trỏ gốc để không bị hiện đôi. Bật/tắt trong Cấu hình. */
+  (function () {
+    var ta = el.content, wrap = ta.parentNode, bar = document.createElement('div'), mirror = document.createElement('div');
+    bar.className = 'vcaret'; bar.hidden = true; bar.setAttribute('aria-hidden', 'true');
+    mirror.className = 'hl vcaret-mirror'; mirror.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(bar); wrap.appendChild(mirror);
+    var raf = 0, last = '', focused = false, penUsed = false;
+
+    function on() { return settings.caret !== false; }
+    function measure() {
+      var cs = getComputedStyle(ta);
+      ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'tabSize', 'lineHeight', 'whiteSpace', 'overflowWrap', 'wordBreak',
+        'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach(function (p) { mirror.style[p] = cs[p]; });
+      mirror.style.width = ta.clientWidth + 'px';
+      var pos = ta.selectionEnd, v = ta.value;
+      mirror.textContent = v.slice(0, pos);
+      var s = document.createElement('span'); s.textContent = '​'; mirror.appendChild(s);
+      var lh = parseFloat(cs.lineHeight); if (!isFinite(lh)) lh = parseFloat(cs.fontSize) * 1.5;
+      return { x: s.offsetLeft - ta.scrollLeft, y: s.offsetTop - ta.scrollTop, h: lh, color: cs.color };
+    }
+    function update(force) {
+      raf = 0;
+      var show = on() && !ta.disabled && ta.offsetParent !== null && ta.selectionStart === ta.selectionEnd;
+      if (!show) { bar.hidden = true; return; }
+      var key = ta.selectionEnd + '|' + ta.scrollTop + '|' + ta.scrollLeft + '|' + ta.value.length + '|' + ta.clientWidth + '|' + ta.clientHeight + '|' + focused;
+      if (!force && key === last && !bar.hidden) return;
+      var moved = key.split('|')[0] !== last.split('|')[0] || force === 'restart';
+      last = key;
+      var m = measure();
+      if (m.y < -m.h / 2 || m.y > ta.clientHeight - m.h / 2) { bar.hidden = true; return; }   // con trỏ nằm ngoài vùng đang thấy
+      bar.hidden = false;
+      bar.style.left = (ta.offsetLeft + m.x) + 'px'; bar.style.top = (ta.offsetTop + m.y) + 'px'; bar.style.height = m.h + 'px'; bar.style.background = m.color;
+      bar.classList.toggle('idle', !focused);
+      if (moved) { bar.classList.remove('blink'); void bar.offsetWidth; }       // vừa di chuyển/gõ: sáng liên tục rồi mới nhấp nháy tiếp
+      bar.classList.toggle('blink', focused);
+    }
+    function schedule(force) { if (force) last = ''; if (!raf) raf = requestAnimationFrame(function () { update(force); }); }
+
+    ['input', 'keyup', 'keydown', 'click', 'select', 'scroll', 'pointerup', 'pointerdown', 'compositionupdate', 'compositionend', 'touchend'].forEach(function (n) { ta.addEventListener(n, function () { schedule(); }, { passive: true }); });
+    document.addEventListener('selectionchange', function () { if (document.activeElement === ta) schedule(); });
+    ta.addEventListener('focus', function () { focused = true; schedule(true); });
+    ta.addEventListener('blur', function () { focused = false; schedule(true); });
+    ta.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') penUsed = true; }, { passive: true });
+    window.addEventListener('resize', function () { schedule(true); });
+    if (window.ResizeObserver) new ResizeObserver(function () { schedule(true); }).observe(ta);
+    // Dự phòng: nội dung đổi bằng mã (mở ghi chú khác, chèn thẻ, Apple Pencil chuyển nét thành chữ…) mà không bắn sự kiện nào
+    setInterval(function () { if (on() && !document.hidden) schedule(); }, 300);
+
+    caretApply = function () { document.body.classList.toggle('vcaret-on', on()); schedule(true); };
+    var tg = document.getElementById('caretToggle');
+    tg.addEventListener('change', function () {
+      settings.caret = tg.checked; saveSettings(); caretApply();
+      logEvent('cauhinh', 'Con trỏ nổi bật trong ô Mã HTML: ' + (settings.caret ? 'bật' : 'tắt'));
+    });
+    caretApply();
+  })();
+
   /* ---------- Khởi động ---------- */
   initTheme();
-  loadSettings(); // nạp cấu hình (gồm phông/cỡ chữ mặc định) trước khi áp dụng giao diện chữ
+  loadSettings(); if (caretApply) caretApply(); // nạp cấu hình (gồm phông/cỡ chữ mặc định) trước khi áp dụng giao diện chữ
   initView();
   initSidebar();
   initCollapsed();

@@ -77,3 +77,9 @@ Chỉ kiểm thử bằng Chromium giả lập; Safari/iPad chưa được thử
 - Bấm ✏ cạnh ngày trong cột "Ngày ghi chú", nhập ngày dạng dd/mm/yyyy (ví dụ 05/03/2026; gõ 5/3/2026 cũng được), Enter hoặc ✔ để lưu, Esc hoặc ✕ để hủy.
 - Ngày không có thật (31/02), sai dạng, trước năm 1990 hoặc ở tương lai sẽ bị từ chối kèm thông báo.
 - Chỉ đổi ngày, giữ nguyên giờ-phút-giây gốc. Ngày tạo là của cả ghi chú nên các công việc cùng ghi chú đều đổi theo.
+
+## Con trỏ nổi bật trong ô Mã HTML (hữu ích khi dùng Apple Pencil trên iPad)
+- Ứng dụng tự vẽ một vạch đứng nhấp nháy đúng vị trí đang soạn thảo trong ô Mã HTML và ẩn con trỏ gốc của trình duyệt để không hiện đôi. Vạch sáng liên tục ngay khi bạn gõ/di chuyển rồi mới nhấp nháy tiếp.
+- Khi ô soạn thảo chưa được chọn, vạch vẫn hiện mờ (không nhấp nháy) ở vị trí cuối cùng; khi đang bôi đen một đoạn thì vạch ẩn.
+- Bật/tắt trong ⚙ Cấu hình → "Con trỏ nổi bật trong ô Mã HTML" (mặc định bật). Tắt thì trả lại con trỏ gốc.
+- Giới hạn: hiệu quả trên iPad/Safari chưa được kiểm thử thực tế (chỉ thử trên Chromium). Vạch đo theo cùng phông, lề và cách ngắt dòng của ô; nếu thấy lệch trên thiết bị của bạn, hãy tắt tùy chọn này và báo lại.
