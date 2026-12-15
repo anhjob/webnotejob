@@ -10,7 +10,7 @@
   'use strict';
 
   /* Phát hiện các tệp (index.html, style.css, bootstrap-css.js, app.js) không cùng phiên bản. */
-  var APP_BUILD = '2026-12-15.syn1';
+  var APP_BUILD = '2026-12-15.syn2';
   (function checkBuild() {
     try {
       var m = document.querySelector('meta[name="app-build"]');
@@ -4472,7 +4472,7 @@
       var m = measure();
       if (m.y < -m.h / 2 || m.y > ta.clientHeight - m.h / 2) { bar.hidden = true; return; }   // con trỏ nằm ngoài vùng đang thấy
       bar.hidden = false;
-      bar.style.left = (ta.offsetLeft + m.x) + 'px'; bar.style.top = (ta.offsetTop + m.y) + 'px'; bar.style.height = m.h + 'px'; bar.style.background = m.color;
+      bar.style.left = (ta.offsetLeft + m.x) + 'px'; bar.style.top = (ta.offsetTop + m.y) + 'px'; bar.style.height = m.h + 'px';
       bar.classList.toggle('idle', !focused);
       if (moved) { bar.classList.remove('blink'); void bar.offsetWidth; }       // vừa di chuyển/gõ: sáng liên tục rồi mới nhấp nháy tiếp
       bar.classList.toggle('blink', focused);

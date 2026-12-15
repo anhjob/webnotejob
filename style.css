@@ -8,7 +8,7 @@
 
 /* ===== Theme mặc định: Sáng ===== */
 :root {
-  --build: "2026-12-15.syn1";
+  --build: "2026-12-15.syn2";
   color-scheme: light;
 
   /* màu lõi */
@@ -1062,7 +1062,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 
 
 /* ---------- Con trỏ nổi bật trong ô Mã HTML ---------- */
-.vcaret { position: absolute; z-index: 2; width: 2px; border-radius: 1px; pointer-events: none; }
+.vcaret { position: absolute; z-index: 3; width: 2px; border-radius: 1px; pointer-events: none; background: var(--text); }
 .vcaret.blink { animation: vcaret-blink 1.1s steps(1, end) infinite; }
 .vcaret.idle { opacity: .45; animation: none; }                 /* ô chưa được chọn: vẫn thấy vị trí cuối, mờ và không nhấp nháy */
 @keyframes vcaret-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
