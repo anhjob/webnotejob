@@ -10,7 +10,7 @@
   'use strict';
 
   /* Phát hiện các tệp (index.html, style.css, bootstrap-css.js, app.js) không cùng phiên bản. */
-  var APP_BUILD = '2026-12-14.caret1';
+  var APP_BUILD = '2026-12-15.syn1';
   (function checkBuild() {
     try {
       var m = document.querySelector('meta[name="app-build"]');
@@ -40,7 +40,7 @@
   var collapsed = new Set(); // các chủ đề đang thu gọn trong danh sách
 
   // Cấu hình + trạng thái lưu
-  var settings = { autoSave: true, defaultFont: 'sans', defaultSize: 12, dueDays: 3, caret: true }; // tự động lưu + phông/cỡ chữ mặc định
+  var settings = { autoSave: true, defaultFont: 'sans', defaultSize: 12, dueDays: 3, caret: true, syntax: true }; // tự động lưu + phông/cỡ chữ mặc định
   var dirty = false;                 // có thay đổi chưa lưu (chỉ dùng khi tắt tự động lưu)
 
   // File lưu trữ mặc định (File System Access API)
@@ -2984,6 +2984,7 @@
     var s = {};
     try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) { s = {}; }
     if (typeof s.autoSave === 'boolean') settings.autoSave = s.autoSave;
+    if (typeof s.syntax === 'boolean') settings.syntax = s.syntax;   // tô màu chữ các thẻ HTML
     if (typeof s.caret === 'boolean') settings.caret = s.caret;   // con trỏ nổi bật trong ô soạn thảo
     var dd = parseInt(s.dueDays, 10);
     settings.dueDays = isNaN(dd) ? 3 : Math.min(365, Math.max(0, dd));   // số ngày coi là "sắp đến hạn"
@@ -2998,6 +2999,7 @@
     settings.defaultSize = isNaN(n) ? SIZE_DEFAULT : Math.min(SIZE_MAX, Math.max(SIZE_MIN, n));
   }
 
+  var hlSync = null;       // gán ở module tô màu thẻ HTML
   var caretApply = null;   // gán ở module con trỏ nổi bật
   function saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* bỏ qua */ }
@@ -3357,6 +3359,7 @@
     el.autoSaveToggle.checked = settings.autoSave;
     el.dueDaysInput.value = settings.dueDays;
     document.getElementById('caretToggle').checked = settings.caret !== false;
+    document.getElementById('syntaxToggle').checked = settings.syntax !== false;
     renderDefaultsUi();
     renderFileUi();
     openWin(el.settingsDialog);
@@ -3682,19 +3685,59 @@
     wrap.appendChild(pre);
     wrap.appendChild(ta);
     var TAG_RE = /<!--[\s\S]*?(?:-->|$)|<\/?[A-Za-z][^<>]*(?:>|$)/g;
+    var SYN_MAX = 40000;                        // ghi chú dài hơn thế: bỏ tô màu chữ (chỉ còn tô nền) để gõ không bị chậm
     function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function sp(cls, t) { return '<span class="' + cls + '">' + esc(t) + '</span>'; }
+    // Chữ thường: làm nổi các thực thể &nbsp; &amp; …
+    function plain(t) { return esc(t).replace(/&amp;(#?\w+;)/g, '<span class="sx-e">&amp;$1</span>'); }
+    // Một thẻ <tên thuộc-tính="giá trị"> → tách màu: ngoặc, tên thẻ, tên thuộc tính, dấu =, giá trị
+    var ATTR_RE = /(\s+)|([^\s"'<>\/=]+)|(=)|("[^"]*"?|'[^']*'?)|(\/?>)|([\s\S])/g;
+    function colorTag(s) {
+      var m0 = /^(<\/?)([A-Za-z][\w:-]*)/.exec(s);
+      if (!m0) return esc(s);
+      var out = esc(m0[1]) + sp('sx-t', m0[2]), rest = s.slice(m0[0].length), m, afterEq = false;
+      ATTR_RE.lastIndex = 0;
+      while ((m = ATTR_RE.exec(rest))) {
+        if (m[1] !== undefined) out += esc(m[1]);
+        else if (m[2] !== undefined) { out += sp(afterEq ? 'sx-s' : 'sx-a', m[2]); afterEq = false; }
+        else if (m[3] !== undefined) { out += '='; afterEq = true; }
+        else if (m[4] !== undefined) { out += sp('sx-s', m[4]); afterEq = false; }
+        else { out += esc(m[0]); afterEq = false; }       // dấu ngoặc nhọn, /: màu do thẻ <mark> quyết định (không cần thêm span)
+        if (m[0].length === 0) ATTR_RE.lastIndex++;
+      }
+      return out;
+    }
     function sync() {
       var v = ta.value, out = '', last = 0, m;
+      var colored = settings.syntax !== false && v.length <= SYN_MAX;
+      wrap.classList.toggle('syn-on', colored);
       TAG_RE.lastIndex = 0;
       while ((m = TAG_RE.exec(v))) {
-        out += esc(v.slice(last, m.index)) + '<mark class="' + (m[0].charAt(1) === '!' ? 'hl-cmt' : 'hl-tag') + '">' + esc(m[0]) + '</mark>';
+        var isCmt = m[0].charAt(1) === '!';
+        out += (colored ? plain(v.slice(last, m.index)) : esc(v.slice(last, m.index))) +
+          '<mark class="' + (isCmt ? 'hl-cmt' : 'hl-tag') + '">' + (!colored || isCmt ? esc(m[0]) : colorTag(m[0])) + '</mark>';
         last = m.index + m[0].length;
         if (m[0].length === 0) TAG_RE.lastIndex++;
       }
-      pre.innerHTML = out + esc(v.slice(last)) + (v.charAt(v.length - 1) === '\n' ? ' ' : '');   // dòng trống cuối (sau Enter) vẫn chiếm chỗ như trong textarea
+      var tail = v.slice(last);
+      pre.innerHTML = out + (colored ? plain(tail) : esc(tail)) + (v.charAt(v.length - 1) === '\n' ? ' ' : '');   // dòng trống cuối (sau Enter) vẫn chiếm chỗ như trong textarea
       pre.style.paddingRight = (12 + Math.max(0, ta.offsetWidth - ta.clientWidth)) + 'px';   // thanh cuộn của textarea chiếm chỗ
       pre.scrollTop = ta.scrollTop;
     }
+    // Chọn bảng màu sáng/tối theo độ sáng của màu chữ hiện tại của giao diện
+    function palette() {
+      var c = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(getComputedStyle(pre).color);
+      if (!c) return;
+      var lum = (0.299 * c[1] + 0.587 * c[2] + 0.114 * c[3]) / 255;
+      wrap.classList.toggle('syn-dark', lum > 0.5);       // chữ sáng = giao diện tối
+    }
+    hlSync = function () { palette(); sync(); };
+    new MutationObserver(function () { palette(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+    var stg = document.getElementById('syntaxToggle');
+    stg.addEventListener('change', function () {
+      settings.syntax = stg.checked; saveSettings(); sync();
+      logEvent('cauhinh', 'Tô màu chữ các thẻ HTML trong ô soạn thảo: ' + (settings.syntax ? 'bật' : 'tắt'));
+    });
     // Gán .value / setRangeText bằng mã (mở ghi chú, bọc thẻ, chèn mẫu…) không phát sinh sự kiện input: bắt riêng
     var desc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
     Object.defineProperty(ta, 'value', { configurable: true, get: function () { return desc.get.call(ta); },
@@ -3704,7 +3747,7 @@
     ta.addEventListener('input', sync);
     ta.addEventListener('scroll', function () { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; });
     if (window.ResizeObserver) new ResizeObserver(sync).observe(ta); else window.addEventListener('resize', sync);
-    sync();
+    palette(); sync();
   })();
 
   /* ---------- Tab "Quản lý chủ đề" ----------
@@ -4457,7 +4500,7 @@
 
   /* ---------- Khởi động ---------- */
   initTheme();
-  loadSettings(); if (caretApply) caretApply(); // nạp cấu hình (gồm phông/cỡ chữ mặc định) trước khi áp dụng giao diện chữ
+  loadSettings(); if (hlSync) hlSync(); if (caretApply) caretApply(); // nạp cấu hình (gồm phông/cỡ chữ mặc định) trước khi áp dụng giao diện chữ
   initView();
   initSidebar();
   initCollapsed();

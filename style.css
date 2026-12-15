@@ -8,7 +8,7 @@
 
 /* ===== Theme mặc định: Sáng ===== */
 :root {
-  --build: "2026-12-14.caret1";
+  --build: "2026-12-15.syn1";
   color-scheme: light;
 
   /* màu lõi */
@@ -1069,3 +1069,21 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 @media (prefers-reduced-motion: reduce) { .vcaret.blink { animation: none; } }
 .vcaret-mirror { position: fixed !important; inset: auto !important; left: -99999px !important; top: 0 !important; height: auto !important; overflow: visible !important; visibility: hidden; border: 0; }
 .vcaret-on .code-wrap .source { caret-color: transparent; }
+
+
+/* ---------- Tô màu chữ các thẻ HTML (lớp .hl hiện chữ màu nằm TRÊN ô nhập; chữ của ô nhập trong suốt) ---------- */
+.code-wrap.syn-on .source { color: transparent; caret-color: var(--text); }
+.code-wrap.syn-on .source::placeholder { color: var(--muted); }
+.code-wrap.syn-on .hl { color: var(--text); z-index: 2; }
+.code-wrap.syn-on .hl-tag { color: var(--sx-b); }
+.code-wrap.syn-on .hl-cmt { color: var(--sx-c); }
+.code-wrap { --sx-b: #6b7280; --sx-t: #b3261e; --sx-a: #0b6e99; --sx-s: #0a7d33; --sx-c: #6b7280; --sx-e: #9a5b00; }
+.code-wrap.syn-dark { --sx-b: #9aa4b2; --sx-t: #ff8a8a; --sx-a: #7cc4ff; --sx-s: #92e3a0; --sx-c: #94a3b8; --sx-e: #f2c46d; }
+.sx-t { color: var(--sx-t); }
+.sx-a { color: var(--sx-a); }
+.sx-s { color: var(--sx-s); }
+.sx-e { color: var(--sx-e); }
+.vcaret-on .code-wrap.syn-on .source { caret-color: transparent; }
+
+/* Tắt chữ ghép của phông (vd. "-->" thành mũi tên) trong ô Mã HTML để thấy đúng ký tự đang gõ; áp dụng cho cả ô nhập và lớp màu để chúng luôn khớp nhau */
+.code-wrap .source, .code-wrap .hl { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

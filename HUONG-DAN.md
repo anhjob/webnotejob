@@ -83,3 +83,11 @@ Chỉ kiểm thử bằng Chromium giả lập; Safari/iPad chưa được thử
 - Khi ô soạn thảo chưa được chọn, vạch vẫn hiện mờ (không nhấp nháy) ở vị trí cuối cùng; khi đang bôi đen một đoạn thì vạch ẩn.
 - Bật/tắt trong ⚙ Cấu hình → "Con trỏ nổi bật trong ô Mã HTML" (mặc định bật). Tắt thì trả lại con trỏ gốc.
 - Giới hạn: hiệu quả trên iPad/Safari chưa được kiểm thử thực tế (chỉ thử trên Chromium). Vạch đo theo cùng phông, lề và cách ngắt dòng của ô; nếu thấy lệch trên thiết bị của bạn, hãy tắt tùy chọn này và báo lại.
+
+## Tô màu chữ các thẻ HTML trong ô Mã HTML
+- Tên thẻ (đỏ), tên thuộc tính (xanh dương), giá trị trong dấu ngoặc (xanh lá), dấu < > = / (xám), chú thích <!-- --> (xám nhạt, nền xám) và ký tự đặc biệt như &nbsp; &amp; (vàng nâu) có màu chữ riêng; chữ nội dung giữ màu thường. Nền xanh nhạt của thẻ vẫn như trước.
+- Bảng màu tự đổi sáng/tối theo giao diện đang chọn (đã kiểm tra tương phản ≥ 3,5:1 trên cả 16 giao diện).
+- Bật/tắt trong ⚙ Cấu hình → "Tô màu chữ các thẻ HTML…" (mặc định bật).
+- Ghi chú dài hơn 40.000 ký tự: tự tắt tô màu chữ (chỉ còn tô nền) để gõ không bị chậm.
+- Kỹ thuật: lớp chữ màu nằm phía trên ô nhập, chữ thật của ô nhập được làm trong suốt (con trỏ, bôi đen, bàn phím, Apple Pencil vẫn thao tác trên ô nhập như cũ). Nếu trên iPad thấy chữ lệch hoặc khó chịu, tắt tùy chọn này.
+- Đã tắt chữ ghép của phông trong ô Mã HTML để "-->" hiện đúng là 3 ký tự thay vì một mũi tên.
