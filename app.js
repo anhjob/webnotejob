@@ -10,7 +10,7 @@
   'use strict';
 
   /* Phát hiện các tệp (index.html, style.css, bootstrap-css.js, app.js) không cùng phiên bản. */
-  var APP_BUILD = '2026-12-15.syn2';
+  var APP_BUILD = '2026-12-16.toc2';
   (function checkBuild() {
     try {
       var m = document.querySelector('meta[name="app-build"]');
@@ -64,7 +64,7 @@
    'logSelectAll', 'logClearSel', 'logDelete', 'logCount', 'splitter',
    'defFontSelect', 'defSizeRange', 'defSizeLabel', 'defFontSample', 'btnViewReset',
    'btnCollapse', 'btnExpand', 'split', 'paneCode', 'panePreview',
-   'btnAbout', 'aboutDialog', 'btnCloseAbout', 'btnBg', 'bgPopover', 'previewScroll', 'btnBs', 'bsPopover', 'btnTools', 'toolsMenu', 'btnToTop', 'tocFab', 'tocPopover', 'tocPopList', 'btnDate', 'btnFloat', 'calPopover', 'calPrev', 'calNext', 'calTitle', 'calGrid', 'calHint', 'calToday',
+   'btnAbout', 'aboutDialog', 'btnCloseAbout', 'btnBg', 'bgPopover', 'previewScroll', 'btnBs', 'bsPopover', 'btnTools', 'toolsMenu', 'btnToTop', 'tocFab', 'tocPopover', 'tocPopList', 'tocTitle', 'tocClose', 'btnDate', 'btnFloat', 'calPopover', 'calPrev', 'calNext', 'calTitle', 'calGrid', 'calHint', 'calToday',
    'tabNotes', 'tabSchedule', 'tabTopics', 'topicsPane', 'topicMgrInput', 'topicMgrAdd', 'topicMgrMsg', 'topicMgrBody', 'topicMgrEmpty', 'topicMgrCount', 'topicMgrShowAll', 'topicMgrHideAll', 'tabSchedBadge', 'dueDaysInput', 'schedulePane', 'schedBody', 'schedCount', 'schedEmpty'].forEach(function (id) { el[id] = $(id); });
 
   /* ---------- Tiện ích ---------- */
@@ -308,26 +308,57 @@
     el.tocFab.style.right = tocPos.right + 'px';
     el.tocFab.style.top = tocPos.top + 'px';
     if (fabOverlapHook) fabOverlapHook();
+    if (el.tocPopover && !el.tocPopover.hidden && !tocPanelPos) placeTocPop();   // chưa kéo riêng: khung đi theo nút
   }
   // Hộp mục lục mở về phía còn nhiều chỗ: lên/xuống theo nửa trên/dưới, trái/phải theo vị trí nút
-  function placeTocPop() {
-    var r = el.btnToTop.getBoundingClientRect();
-    var below = r.top + r.height / 2 < window.innerHeight / 2;
-    var alignRight = r.left + r.width / 2 > window.innerWidth / 2;
-    var p = el.tocPopover.style;
-    p.top = below ? 'calc(100% + 8px)' : 'auto';
-    p.bottom = below ? 'auto' : 'calc(100% + 8px)';
-    // Ngang: căn mép trái hoặc phải của nút nếu đủ chỗ, không thì dịch cho vừa màn hình
-    var pw = el.tocPopover.offsetWidth || 340, vw = window.innerWidth;
-    var fitsLeftAligned = r.left + pw <= vw - 8, fitsRightAligned = r.right - pw >= 8;
-    var useRight = (alignRight && fitsRightAligned) || (!fitsLeftAligned && fitsRightAligned);
-    p.right = 'auto';
-    p.left = '0';
-    if (useRight) { p.left = 'auto'; p.right = '0'; }
-    else if (!fitsLeftAligned) { p.left = (8 - r.left) + 'px'; }   // hẹp quá: sát mép trái màn hình
-    var room = below ? window.innerHeight - r.bottom - 16 : r.top - 16;
-    p.maxHeight = Math.max(160, Math.min(420, room)) + 'px';
+  // Khung mục lục: kích thước cố định (340px, cao tối đa 420px), kéo thanh tiêu đề để di chuyển, vị trí được nhớ
+  var TOC_PPOS = 'ghichu-html.tocPanelPos', tocPanelPos = null;
+  try { var stp = JSON.parse(localStorage.getItem(TOC_PPOS) || 'null'); if (stp && isFinite(stp.left) && isFinite(stp.top)) tocPanelPos = { left: +stp.left, top: +stp.top }; } catch (e) { tocPanelPos = null; }
+  function saveTocPanelPos() { try { if (tocPanelPos) localStorage.setItem(TOC_PPOS, JSON.stringify(tocPanelPos)); else localStorage.removeItem(TOC_PPOS); } catch (e) { /* bỏ qua */ } }
+  function clampTocPanel(p) {                         // luôn chừa ít nhất 140px chiều ngang của thanh tiêu đề trong màn hình
+    var pw = el.tocPopover.offsetWidth;
+    return { left: Math.max(140 - pw, Math.min(p.left, window.innerWidth - 140)), top: Math.max(0, Math.min(p.top, window.innerHeight - 40)) };
   }
+  function placeTocPop() {
+    var pop = el.tocPopover; if (pop.hidden) return;
+    var pw = pop.offsetWidth, ph = pop.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, left, top;
+    if (tocPanelPos) { tocPanelPos = clampTocPanel(tocPanelPos); left = tocPanelPos.left; top = tocPanelPos.top; }
+    else {
+      var r = el.btnToTop.getBoundingClientRect();
+      var below = r.top + r.height / 2 < vh / 2;
+      left = Math.max(8, Math.min(r.right - pw, vw - pw - 8));                  // canh phải theo nút
+      top = below ? r.bottom + 8 : r.top - 8 - ph;
+      top = Math.max(4, Math.min(top, vh - ph - 4));
+    }
+    pop.style.right = 'auto'; pop.style.bottom = 'auto';
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+  (function () {
+    var title = el.tocTitle, pop = el.tocPopover, d = null;
+    title.addEventListener('pointerdown', function (e) {
+      if (e.button || (e.target.closest && e.target.closest('button'))) return;
+      var r = pop.getBoundingClientRect();
+      d = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top };
+      try { title.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+      title.classList.add('dragging'); e.preventDefault();
+    });
+    title.addEventListener('pointermove', function (e) {
+      if (!d || e.pointerId !== d.id) return;
+      tocPanelPos = clampTocPanel({ left: d.l + e.clientX - d.x, top: d.t + e.clientY - d.y });
+      pop.style.left = tocPanelPos.left + 'px'; pop.style.top = tocPanelPos.top + 'px';
+    });
+    function end(e) { if (!d || (e && e.pointerId !== d.id)) return; d = null; title.classList.remove('dragging'); saveTocPanelPos(); }
+    title.addEventListener('pointerup', end); title.addEventListener('pointercancel', end);
+    title.addEventListener('dblclick', function (e) { if (e.target.closest && e.target.closest('button')) return; tocPanelPos = null; saveTocPanelPos(); placeTocPop(); });
+    title.addEventListener('keydown', function (e) {
+      if (!e.altKey || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+      e.preventDefault();
+      var r = pop.getBoundingClientRect(), s = e.shiftKey ? 40 : 10;
+      tocPanelPos = clampTocPanel({ left: r.left + (e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0), top: r.top + (e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0) });
+      placeTocPop(); saveTocPanelPos();
+    });
+    el.tocClose.addEventListener('click', function () { closeTocPop(); el.btnToTop.focus(); });
+  })();
   // Chỉ hiện khi đang xem ghi chú và khung Xem trước đang bật
   function syncTocFab() {
     var show = !el.editor.hidden && panes.preview && document.querySelector('.main').getAttribute('data-view') === 'notes';
@@ -2724,6 +2755,17 @@
   function buildBsPopover() {
     var pop = el.bsPopover;
     pop.innerHTML = '';
+    var ttl = document.createElement('div');
+    ttl.className = 'bs-title'; ttl.tabIndex = 0;
+    ttl.title = 'Nhấn giữ chuột trái và kéo để di chuyển · nhấp đúp: về vị trí cạnh nút 🅱 · Alt+mũi tên: nhích';
+    ttl.innerHTML = '<span class="bs-title-text">🅱 Bootstrap <small>(kéo thanh này để di chuyển)</small></span>';
+    var tclose = document.createElement('button');
+    tclose.type = 'button'; tclose.className = 'bs-title-close'; tclose.textContent = '✕';
+    tclose.setAttribute('aria-label', 'Đóng menu Bootstrap'); tclose.title = 'Đóng (Esc)';
+    tclose.addEventListener('click', function () { closeBs(); el.btnBs.focus(); });
+    ttl.appendChild(tclose);
+    pop.appendChild(ttl);
+    bindBsTitle(ttl);
     var lab = document.createElement('label');
     lab.className = 'bs-switch';
     var cb = document.createElement('input');
@@ -2808,15 +2850,52 @@
     el.bsPopover.hidden = true;
     el.btnBs.setAttribute('aria-expanded', 'false');
   }
+  /* Khung Bootstrap có kích thước cố định (470px; cao tối đa 600px, dài hơn thì cuộn trong khung), không co giãn theo cửa sổ.
+     Chưa kéo lần nào: tự đặt cạnh nút 🅱. Đã kéo thanh tiêu đề: nhớ vị trí riêng ('ghichu-html.bsPanelPos'). */
+  var BS_PPOS = 'ghichu-html.bsPanelPos', bsPanelPos = null;
+  try { var sbp = JSON.parse(localStorage.getItem(BS_PPOS) || 'null'); if (sbp && isFinite(sbp.left) && isFinite(sbp.top)) bsPanelPos = { left: +sbp.left, top: +sbp.top }; } catch (e) { bsPanelPos = null; }
+  function saveBsPanelPos() { try { if (bsPanelPos) localStorage.setItem(BS_PPOS, JSON.stringify(bsPanelPos)); else localStorage.removeItem(BS_PPOS); } catch (e) { /* bỏ qua */ } }
+  function clampBsPanel(p) {                          // luôn chừa ít nhất 140px chiều ngang của thanh tiêu đề trong màn hình
+    var pw = el.bsPopover.offsetWidth;
+    return { left: Math.max(140 - pw, Math.min(p.left, window.innerWidth - 140)), top: Math.max(0, Math.min(p.top, window.innerHeight - 40)) };
+  }
   function placeBsPop() {
     var pop = el.bsPopover; if (pop.hidden) return;
-    var fr = el.btnBs.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
-    var below = vh - fr.bottom - 12, above = fr.top - 12, useBelow = below >= Math.min(above, 420) || below >= above;
-    pop.style.maxHeight = Math.max(160, Math.min(640, (useBelow ? below : above) - 6)) + 'px';
-    var pr = pop.getBoundingClientRect();
-    var left = Math.max(8, Math.min(fr.right - pr.width, vw - pr.width - 8));   // canh phải theo nút, không tràn màn hình
-    var top = useBelow ? fr.bottom + 6 : Math.max(8, fr.top - 6 - pr.height);
+    var pw = pop.offsetWidth, ph = pop.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, left, top;
+    if (bsPanelPos) { bsPanelPos = clampBsPanel(bsPanelPos); left = bsPanelPos.left; top = bsPanelPos.top; }
+    else {
+      var fr = el.btnBs.getBoundingClientRect();
+      var below = vh - fr.bottom - 12, above = fr.top - 12, useBelow = below >= ph + 6 || below >= above;
+      left = Math.max(8, Math.min(fr.right - pw, vw - pw - 8));                 // canh phải theo nút
+      top = useBelow ? fr.bottom + 6 : Math.max(8, fr.top - 6 - ph);
+      if (top + ph > vh - 4) top = Math.max(4, vh - ph - 4);
+    }
     pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+  function bindBsTitle(title) {
+    var pop = el.bsPopover, d = null;
+    title.addEventListener('pointerdown', function (e) {
+      if (e.button || (e.target.closest && e.target.closest('button'))) return;
+      var r = pop.getBoundingClientRect();
+      d = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top };
+      try { title.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+      title.classList.add('dragging'); e.preventDefault();
+    });
+    title.addEventListener('pointermove', function (e) {
+      if (!d || e.pointerId !== d.id) return;
+      bsPanelPos = clampBsPanel({ left: d.l + e.clientX - d.x, top: d.t + e.clientY - d.y });
+      pop.style.left = bsPanelPos.left + 'px'; pop.style.top = bsPanelPos.top + 'px';
+    });
+    function end(e) { if (!d || (e && e.pointerId !== d.id)) return; d = null; title.classList.remove('dragging'); saveBsPanelPos(); }
+    title.addEventListener('pointerup', end); title.addEventListener('pointercancel', end);
+    title.addEventListener('dblclick', function (e) { if (e.target.closest && e.target.closest('button')) return; bsPanelPos = null; saveBsPanelPos(); placeBsPop(); });
+    title.addEventListener('keydown', function (e) {
+      if (!e.altKey || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+      e.preventDefault();
+      var r = pop.getBoundingClientRect(), s = e.shiftKey ? 40 : 10;
+      bsPanelPos = clampBsPanel({ left: r.left + (e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0), top: r.top + (e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0) });
+      placeBsPop(); saveBsPanelPos();
+    });
   }
   function openBs() {
     closeBg();
@@ -4189,14 +4268,49 @@
     function clampPos(p) {
       return { left: Math.max(0, Math.min(p.left, window.innerWidth - 44)), top: Math.max(0, Math.min(p.top, window.innerHeight - 44)) };
     }
+    /* Bảng phím có kích thước cố định (640px); chưa kéo lần nào thì tự đặt cạnh nút ⌨, đã kéo thì nhớ vị trí riêng */
+    var PPOS = 'ghichu-html.kbPanelPos', ppos = null;
+    try { var sp2 = JSON.parse(lsGet(PPOS) || 'null'); if (sp2 && isFinite(sp2.left) && isFinite(sp2.top)) ppos = { left: +sp2.left, top: +sp2.top }; } catch (e) { ppos = null; }
+    function clampPanel(p) {                         // luôn chừa lại ít nhất 140px chiều ngang của thanh tiêu đề trong màn hình để còn kéo lại được
+      var pw = panel.offsetWidth, ph = panel.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+      return { left: Math.max(140 - pw, Math.min(p.left, vw - 140)), top: Math.max(0, Math.min(p.top, vh - 40)) };
+    }
     function placePanel() {
       if (panel.hidden) return;
-      var fr = fab.getBoundingClientRect(), pw = panel.offsetWidth, ph = panel.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-      var left = Math.max(8, Math.min(fr.left, vw - pw - 8));
-      var top = (fr.top - ph - 8 >= 8) ? fr.top - ph - 8 : fr.bottom + 8;       /* ưu tiên hiện phía trên nút; hết chỗ thì hiện phía dưới */
-      if (top + ph > vh - 4) top = Math.max(4, vh - ph - 4);
+      var pw = panel.offsetWidth, ph = panel.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, left, top;
+      if (ppos) { ppos = clampPanel(ppos); left = ppos.left; top = ppos.top; }
+      else {
+        var fr = fab.getBoundingClientRect();
+        left = Math.max(8, Math.min(fr.left, vw - pw - 8));
+        top = (fr.top - ph - 8 >= 8) ? fr.top - ph - 8 : fr.bottom + 8;       /* ưu tiên hiện phía trên nút; hết chỗ thì hiện phía dưới */
+        if (top + ph > vh - 4) top = Math.max(4, vh - ph - 4);
+      }
       panel.style.left = left + 'px'; panel.style.top = top + 'px';
     }
+    var title = document.getElementById('kbTitle'), pdrag = null;
+    function savePPos() { if (ppos) lsSet(PPOS, JSON.stringify(ppos)); else lsSet(PPOS, null); }
+    title.addEventListener('pointerdown', function (e) {
+      if (e.button || (e.target.closest && e.target.closest('button'))) return;
+      var r = panel.getBoundingClientRect();
+      pdrag = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top };
+      try { title.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+      title.classList.add('dragging'); e.preventDefault();
+    });
+    title.addEventListener('pointermove', function (e) {
+      if (!pdrag || e.pointerId !== pdrag.id) return;
+      ppos = clampPanel({ left: pdrag.l + e.clientX - pdrag.x, top: pdrag.t + e.clientY - pdrag.y });
+      panel.style.left = ppos.left + 'px'; panel.style.top = ppos.top + 'px';
+    });
+    function endPDrag(e) { if (!pdrag || (e && e.pointerId !== pdrag.id)) return; pdrag = null; title.classList.remove('dragging'); savePPos(); }
+    title.addEventListener('pointerup', endPDrag); title.addEventListener('pointercancel', endPDrag);
+    title.addEventListener('dblclick', function (e) { if (e.target.closest && e.target.closest('button')) return; ppos = null; savePPos(); placePanel(); });
+    title.addEventListener('keydown', function (e) {
+      if (!e.altKey || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+      e.preventDefault();
+      var r = panel.getBoundingClientRect(), s = e.shiftKey ? 40 : 10;
+      ppos = clampPanel({ left: r.left + (e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0), top: r.top + (e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0) });
+      placePanel(); savePPos();
+    });
     function applyPos() {
       if (pos) { pos = clampPos(pos); wrap.style.left = pos.left + 'px'; wrap.style.top = pos.top + 'px'; }
       else { wrap.style.left = ''; wrap.style.top = ''; }

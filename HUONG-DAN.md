@@ -91,3 +91,27 @@ Chỉ kiểm thử bằng Chromium giả lập; Safari/iPad chưa được thử
 - Ghi chú dài hơn 40.000 ký tự: tự tắt tô màu chữ (chỉ còn tô nền) để gõ không bị chậm.
 - Kỹ thuật: lớp chữ màu nằm phía trên ô nhập, chữ thật của ô nhập được làm trong suốt (con trỏ, bôi đen, bàn phím, Apple Pencil vẫn thao tác trên ô nhập như cũ). Nếu trên iPad thấy chữ lệch hoặc khó chịu, tắt tùy chọn này.
 - Đã tắt chữ ghép của phông trong ô Mã HTML để "-->" hiện đúng là 3 ký tự thay vì một mũi tên.
+
+## Bàn phím ảo: kích thước cố định và kéo bằng thanh tiêu đề
+- Khung bàn phím luôn rộng 640 px, phím giữ nguyên kích thước dù cửa sổ ứng dụng được phóng to hay thu nhỏ (cửa sổ nhỏ hơn khung thì khung bị che một phần; kéo thanh tiêu đề để dời vào).
+- Nhấn giữ chuột trái (hoặc chạm giữ / Apple Pencil) trên thanh tiêu đề màu xanh "⌨ Bàn phím ảo" rồi kéo để di chuyển. Vị trí được nhớ và khung luôn chừa lại ít nhất 140 px thanh tiêu đề trong màn hình để kéo lại được.
+- Nhấp đúp thanh tiêu đề: về vị trí tự động cạnh nút ⌨. Alt+mũi tên khi thanh tiêu đề đang được chọn (Tab tới) để nhích 10 px (giữ Shift: 40 px).
+- Nút ⌨ vẫn kéo riêng được; khi khung đã có vị trí riêng thì khung không đi theo nút nữa.
+
+## Khung Bootstrap: kích thước cố định, kéo bằng thanh tiêu đề
+
+- Bấm nút 🅱 để mở khung Bootstrap. Khung luôn rộng 470 px (cao tối đa 600 px, dài hơn thì cuộn trong khung), không đổi khi phóng to hay thu nhỏ cửa sổ.
+- Nhấn giữ chuột trái (hoặc ngón tay/Apple Pencil) trên thanh tiêu đề xanh "🅱 Bootstrap" rồi kéo để di chuyển. Vị trí được nhớ cho lần mở sau.
+- Nhấp đúp thanh tiêu đề: khung về vị trí tự động cạnh nút 🅱. Tab tới thanh tiêu đề rồi Alt+mũi tên để nhích 10 px (giữ Shift: 40 px). Nút ✕ hoặc Esc để đóng.
+- Khung luôn chừa ít nhất 140 px thanh tiêu đề trong màn hình, nên không bị kéo mất.
+- Cửa sổ hẹp hơn 470 px thì khung bị che một phần; kéo thanh tiêu đề để dời vào.
+- Phóng to bằng Ctrl +/− của trình duyệt vẫn làm khung to lên theo cả trang.
+
+## Khung 📑 Mục lục: kích thước cố định, kéo bằng thanh tiêu đề
+
+- Bấm nút 📑 Mục lục (tab Xem trước) để mở khung. Khung luôn rộng 340 px, cao tối đa 420 px (mục lục dài thì cuộn trong khung), không đổi khi phóng to hay thu nhỏ cửa sổ.
+- Nhấn giữ chuột trái (hoặc ngón tay/Apple Pencil) trên thanh tiêu đề xanh "📑 Mục lục ghi chú" rồi kéo để di chuyển. Vị trí được nhớ cho lần mở sau.
+- Nhấp đúp thanh tiêu đề: khung về vị trí tự động cạnh nút Mục lục. Tab tới thanh tiêu đề rồi Alt+mũi tên để nhích 10 px (giữ Shift: 40 px). Nút ✕ hoặc Esc để đóng.
+- Khung luôn chừa ít nhất 140 px thanh tiêu đề trong màn hình. Cửa sổ hẹp hơn 340 px thì khung bị che một phần; kéo thanh tiêu đề để dời vào.
+- Chưa kéo khung lần nào thì khung đi theo nút Mục lục khi bạn dời nút. Sau khi kéo riêng, khung giữ vị trí của nó.
+- Phóng to bằng Ctrl +/− của trình duyệt vẫn làm khung to lên theo cả trang.

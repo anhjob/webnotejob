@@ -8,7 +8,7 @@
 
 /* ===== Theme mặc định: Sáng ===== */
 :root {
-  --build: "2026-12-15.syn2";
+  --build: "2026-12-16.toc2";
   color-scheme: light;
 
   /* màu lõi */
@@ -693,7 +693,7 @@ body {
 
 /* ===== Bootstrap: bảng chèn nhanh ===== */
 .bs-wrap { position: relative; display: inline-flex; }
-.bs-popover { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(470px, calc(100vw - 24px)); max-height: min(80vh, 640px); overflow-y: auto;
+.bs-popover { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 470px; max-width: none; box-sizing: border-box; max-height: 600px; overflow-y: auto;
   background: var(--bg); color: var(--text); border: 1px solid var(--focus); border-radius: var(--radius); padding: 10px;
   box-shadow: 0 10px 28px rgba(0,0,0,.4); }
 .bs-popover[hidden] { display: none; }
@@ -791,12 +791,12 @@ body {
 #panePreview { position: relative; }
 .to-top-wrap { position: fixed; right: 10px; top: calc(100vh - 120px); z-index: 35; }  /* thấp hơn bảng định dạng nổi (40): popover không bị nút Mục lục che */
 .to-top-wrap[hidden] { display: none; }
-.to-top-wrap .toc-pop { position: absolute; }
+.to-top-wrap .toc-pop { position: fixed; top: 0; left: 0; }
 .to-top-wrap.dragging .to-top { cursor: grabbing; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 .to-top { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; border: 1px solid var(--focus); background: var(--bg); color: var(--text);
   font: inherit; font-size: .85rem; font-weight: 600; padding: 8px 14px; min-height: 40px; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
 .to-top:hover, .to-top:focus-visible, .to-top[aria-expanded="true"] { background: var(--active); }
-.toc-pop { width: min(340px, calc(100vw - 48px)); max-height: min(60vh, 420px); overflow-y: auto; padding: 10px 12px; background: var(--bg); color: var(--text);
+.toc-pop { width: 340px; max-width: none; box-sizing: border-box; max-height: 420px; overflow-y: auto; padding: 10px 12px; background: var(--bg); color: var(--text);
   border: 1px solid var(--focus); border-radius: var(--radius); box-shadow: 0 10px 28px rgba(0,0,0,.4); }
 .toc-pop[hidden] { display: none; }
 .toc-pop-head { font-weight: 700; font-size: .9rem; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
@@ -986,7 +986,7 @@ body:has(#bgPopover:not([hidden]), #bsPopover:not([hidden]), #calPopover:not([hi
 .kb-wrap[hidden] { display: none; }
 .kb-fab { touch-action: none; }
 .kb-wrap.dragging .kb-fab { cursor: grabbing; }
-.kb-panel { position: fixed; width: min(640px, calc(100vw - 16px)); padding: 8px; background: var(--bg); color: var(--fg, inherit);
+.kb-panel { position: fixed; width: 640px; max-width: none; box-sizing: border-box; padding: 8px; background: var(--bg); color: var(--fg, inherit);
   border: 1px solid var(--focus); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.45); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .kb-panel[hidden] { display: none; }
 .kb-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
@@ -1087,3 +1087,26 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 
 /* Tắt chữ ghép của phông (vd. "-->" thành mũi tên) trong ô Mã HTML để thấy đúng ký tự đang gõ; áp dụng cho cả ô nhập và lớp màu để chúng luôn khớp nhau */
 .code-wrap .source, .code-wrap .hl { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+/* Bàn phím ảo: kích thước cố định (không co giãn theo cửa sổ), kéo thanh tiêu đề để di chuyển */
+.kb-title { display: flex; align-items: center; gap: 6px; margin: -8px -8px 6px; padding: 6px 8px; border-radius: 9px 9px 0 0;
+  background: var(--primary); color: var(--on-primary, #fff); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.kb-title.dragging { cursor: grabbing; }
+.kb-title:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.kb-title-text { flex: 1 1 auto; font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kb-title-text small { font-weight: 400; opacity: .85; }
+.kb-title .kb-mini { cursor: pointer; background: rgba(255,255,255,.18); color: inherit; border-color: rgba(255,255,255,.5); }
+.kb-head { flex-wrap: nowrap; }
+
+/* Khung Bootstrap: kích thước cố định, kéo thanh tiêu đề để di chuyển */
+.bs-title { position: sticky; top: -10px; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -10px -10px 8px; padding: 7px 10px;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; background: var(--primary); color: var(--on-primary, #fff);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bs-title.dragging { cursor: grabbing; }
+.bs-title:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.bs-title-text { flex: 1 1 auto; font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bs-title-text small { font-weight: 400; opacity: .85; }
+.bs-title-close { cursor: pointer; font: inherit; min-width: 32px; min-height: 30px; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; background: rgba(255,255,255,.18); color: inherit; }
+
+/* Khung Mục lục: thanh tiêu đề kéo được (dùng lại kiểu .bs-title) */
+.toc-pop .toc-title { top: -10px; margin: -10px -12px 8px; padding: 7px 12px; }
